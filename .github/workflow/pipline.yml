@@ -1,0 +1,30 @@
+name: pipeline to EC2
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: pipeline via SSH
+      uses: appleboy/ssh-action@v1.0.3
+      with:
+        host: ${{ secrets.EC2_HOST }}
+        username: ubuntu
+        key: ${{ secrets.EC2_SSH_KEY }}
+        script: |
+          cd /home/ubuntu
+          git clone https://github.com/mantesh20/mantesh.git app || (cd app && git pull origin main)
+          cd app/CICD
+          docker build -t my-app .
+          docker stop my-app-container || true
+          docker rm my-app-container || true
+          docker run -d --name my-app-container -p 80:80 my-app
+          echo "Deployment completed successfully!"
